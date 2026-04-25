@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tech Access Initiative
 
-## Getting Started
+Production-style marketing site and internal admin for technology access requests: **Next.js (App Router)**, **TypeScript**, **Tailwind CSS v4**, **Framer Motion**, **Supabase (Postgres + Auth)**, and **API routes** for secure writes.
 
-First, run the development server:
+## Prerequisites
+
+- Node.js 20+
+- A [Supabase](https://supabase.com/) project
+
+## 1. Supabase setup
+
+1. Create a project in the Supabase dashboard.
+2. Open **SQL Editor** and run the script in `supabase/schema.sql`. It creates the `requests` table, indexes, and RLS policies so **authenticated** users can read and update rows.
+3. Under **Authentication → Users**, create a user (email + password) for staff. That account is used at `/admin/login`.
+
+Public submissions are inserted by the Next.js API route using the **service role** key (server-only), so you do not need an anonymous insert policy for production.
+
+## 2. Environment variables
+
+Copy `.env.example` to `.env.local` and fill in:
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon (public) key — used by the browser for admin sign-in |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service role key — **server only**; used by `POST /api/requests` to insert rows |
+
+Never expose `SUPABASE_SERVICE_ROLE_KEY` to the client or commit it to git.
+
+## 3. Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Site: [http://localhost:3000](http://localhost:3000)
+- Request form: [http://localhost:3000/request](http://localhost:3000/request)
+- Admin: [http://localhost:3000/admin/login](http://localhost:3000/admin/login) (use the Supabase Auth user you created)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 4. Production build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+Ensure the same environment variables exist in your hosting provider (e.g. Vercel).
 
-To learn more about Next.js, take a look at the following resources:
+## Project structure (high level)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `src/app/(public)/` — Home, About, Request (marketing chrome via layout).
+- `src/app/admin/` — Admin login (`(auth)`) and dashboard (`(dashboard)`) with sidebar shell.
+- `src/app/api/requests` — Public `POST` to create a request (service role).
+- `src/app/api/admin/requests` — Authenticated `GET`; `PATCH` on `[id]` for status updates.
+- `src/middleware.ts` — Protects `/admin/*` except `/admin/login`; refreshes Supabase session cookies.
+- `src/components/` — UI primitives, marketing sections, request form, admin views.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Design notes
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The palette follows the reference initiative (warm paper background, deep pine / teal greens, restrained borders and soft shadows). Typography uses **Inter** via `next/font`. Spacing favors an 8-based rhythm and `rounded-2xl` surfaces for a calm, product-like feel.
